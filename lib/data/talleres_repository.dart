@@ -47,11 +47,8 @@ class TalleresRepository extends ChangeNotifier {
           final data = doc.data();
           final nombre = data['nombre'] as String? ?? '';
 
-          // Si es un documento mock heredado, eliminarlo de la base de datos Firestore y no mostrarlo
+          // Conservar documentos de Firebase; omitir estos datos mock solo en la app.
           if (_idsMockAEliminar.contains(doc.id) || _nombresMockAEliminar.contains(nombre)) {
-            firestore.collection('talleres').doc(doc.id).delete().catchError((e) {
-              debugPrint('Aviso al purgar taller mock ${doc.id}: $e');
-            });
             continue;
           }
 
@@ -139,3 +136,4 @@ class TalleresRepository extends ChangeNotifier {
     super.dispose();
   }
 }
+

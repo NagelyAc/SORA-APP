@@ -1,114 +1,210 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sora_app/core/theme/sora_colors.dart';
+import 'package:provider/provider.dart';
 import 'package:sora_app/core/routes/sora_router.dart';
-import 'package:sora_app/models/diseno_personalizado.dart';
+import 'package:sora_app/core/theme/sora_colors.dart';
 import 'package:sora_app/features/disenador/disenador_provider.dart';
-import 'package:sora_app/providers/auth_provider.dart';
+import 'package:sora_app/models/diseno_personalizado.dart';
 
+/// Portada de SORA con renders del catálogo que coinciden con el visor 3D.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
+  static const _prendas = <_PrendaCatalogo>[
+    _PrendaCatalogo(TipoPrenda.casaca, 'Casacas', 'casaca', 'Modelos urbanos'),
+    _PrendaCatalogo(TipoPrenda.polera, 'Hoodies', 'hoodie', 'Con capucha'),
+    _PrendaCatalogo(TipoPrenda.polo, 'Polos', 'polo', 'Clásicos'),
+    _PrendaCatalogo(TipoPrenda.camisa, 'Camisas', 'camisa', 'A medida'),
+    _PrendaCatalogo(TipoPrenda.pantalon, 'Pantalones', 'pantalon', 'Corte recto'),
+    _PrendaCatalogo(TipoPrenda.short, 'Shorts', 'short', 'Casuales'),
+    _PrendaCatalogo(TipoPrenda.falda, 'Faldas', 'falda', 'Diseños fluidos'),
+    _PrendaCatalogo(TipoPrenda.vestido, 'Vestidos', 'vestido', 'Especiales'),
+  ];
+
+  void _abrirDisenador(BuildContext context, [TipoPrenda? prenda]) {
+    if (prenda != null) {
+      final provider = context.read<DisenadorProvider>();
+      provider.reiniciar();
+      provider.actualizarDiseno(provider.diseno.copyWith(prenda: prenda));
+    }
+    context.go(SoraRoutes.disenador);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
-    final auth = context.watch<AuthProvider>();
-    final primerNombre = auth.nombreUsuario.trim().split(' ').first;
-
+    final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: SoraColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Hola, $primerNombre 👋', style: tt.bodyMedium),
-                      Text(
-                        'SORA',
-                        style: tt.displayMedium?.copyWith(
-                          color: SoraColors.primary,
-                          fontWeight: FontWeight.w900,
-                        ),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+              sliver: SliverToBoxAdapter(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'SORA',
+                      style: theme.textTheme.displaySmall?.copyWith(
+                        color: SoraColors.primary,
+                        fontFamily: 'serif',
+                        letterSpacing: 4,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(28),
+                      onTap: () => context.go(SoraRoutes.perfil),
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        decoration: const BoxDecoration(
+                          color: SoraColors.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.person_outline_rounded, color: SoraColors.onBackground, size: 25),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              sliver: SliverToBoxAdapter(child: _Hero(onDesign: () => _abrirDisenador(context))),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 34, 24, 14),
+              sliver: SliverToBoxAdapter(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Prendas para diseñar', style: theme.textTheme.titleLarge),
+                    TextButton(onPressed: () => _abrirDisenador(context), child: const Text('Ver todas')),
+                  ],
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+              sliver: SliverGrid(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _PrendaCard(
+                    item: _prendas[index],
+                    onTap: () => _abrirDisenador(context, _prendas[index].tipo),
                   ),
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: SoraColors.primary.withValues(alpha: 0.15),
-                    child: const Icon(Icons.person, color: SoraColors.primary),
+                  childCount: _prendas.length,
+                ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 14,
+                  childAspectRatio: .69,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  final VoidCallback onDesign;
+  const _Hero({required this.onDesign});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      height: 356,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: const Color(0xFFF0E8DF), borderRadius: BorderRadius.circular(28)),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -46,
+            bottom: -18,
+            top: 34,
+            width: 220,
+            child: Image.asset('assets/catalog/casaca.png', fit: BoxFit.contain),
+          ),
+          Positioned(
+            left: 22,
+            top: 30,
+            width: 210,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Diseña prendas\na tu manera.',
+                  style: text.displaySmall?.copyWith(
+                    fontFamily: 'serif', fontWeight: FontWeight.w600, height: .98, color: SoraColors.onBackground,
                   ),
-                ],
+                ),
+                const SizedBox(height: 16),
+                const SizedBox(
+                  width: 162,
+                  child: Text('Tu estilo, tus ideas, nuestras creaciones.', style: TextStyle(color: Color(0xFF756961), fontSize: 14, height: 1.45)),
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: onDesign,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Comenzar a diseñar'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SoraColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () => context.go(SoraRoutes.talleres),
+                  icon: const Icon(Icons.storefront_outlined, size: 18),
+                  label: const Text('Explorar talleres'),
+                  style: TextButton.styleFrom(foregroundColor: SoraColors.primary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrendaCard extends StatelessWidget {
+  final _PrendaCatalogo item;
+  final VoidCallback onTap;
+  const _PrendaCard({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: SoraColors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+          child: Column(
+            children: [
+              Expanded(
+                child: Image.asset(
+                  'assets/catalog/${item.imagen}.png',
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Diseña tu estilo.\nTú lo imaginas, SORA lo confecciona.',
-                style: tt.bodyLarge?.copyWith(height: 1.5, color: const Color(0xFF5D4038)),
-              ),
-              const SizedBox(height: 32),
-
-              // Stat cards
-              Row(
-                children: [
-                  _StatCard(value: '2,400+', label: 'Diseños\ncreados'),
-                  const SizedBox(width: 12),
-                  _StatCard(value: '850+', label: 'Clientes\nsatisfechos'),
-                  const SizedBox(width: 12),
-                  _StatCard(value: '6', label: 'Talleres\nasociados'),
-                ],
-              ),
-              const SizedBox(height: 32),
-
-              // CTA buttons
-              FilledButton.icon(
-                onPressed: () => context.go(SoraRoutes.disenador),
-                icon: const Icon(Icons.edit_note),
-                label: const Text('Comenzar a diseñar'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => context.go(SoraRoutes.talleres),
-                icon: const Icon(Icons.storefront_outlined),
-                label: const Text('Explorar talleres de confección'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => context.go(SoraRoutes.pedidos),
-                icon: const Icon(Icons.shopping_bag_outlined),
-                label: const Text('Ver mis pedidos'),
-              ),
-              const SizedBox(height: 36),
-
-              // Prendas populares
-              Text('Prendas populares', style: tt.headlineSmall),
-              const SizedBox(height: 16),
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.1,
-                children: const [
-                  _PrendaCard(tipo: TipoPrenda.casaca, emoji: '🧥', nombre: 'Casaca', desde: 'Desde S/.45'),
-                  _PrendaCard(tipo: TipoPrenda.polo, emoji: '👕', nombre: 'Polo', desde: 'Desde S/.35'),
-                  _PrendaCard(tipo: TipoPrenda.vestido, emoji: '👗', nombre: 'Vestido', desde: 'Desde S/.42'),
-                  _PrendaCard(tipo: TipoPrenda.pantalon, emoji: '👖', nombre: 'Pantalón', desde: 'Desde S/.38'),
-                  _PrendaCard(tipo: TipoPrenda.camisa, emoji: '👔', nombre: 'Camisa', desde: 'Desde S/.36'),
-                  _PrendaCard(tipo: TipoPrenda.short, emoji: '🩳', nombre: 'Short', desde: 'Desde S/.30'),
-                  _PrendaCard(tipo: TipoPrenda.falda, emoji: '💃', nombre: 'Falda', desde: 'Desde S/.34'),
-                  _PrendaCard(tipo: TipoPrenda.uniforme, emoji: '🦺', nombre: 'Uniforme', desde: 'Desde S/.40'),
-                ],
-              ),
-              const SizedBox(height: 24),
+              Text(item.nombre, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text(item.descripcion, style: const TextStyle(fontSize: 11, color: Color(0xFF7B7067))),
             ],
           ),
         ),
@@ -117,103 +213,10 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  final String value;
-  final String label;
-
-  const _StatCard({required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-        decoration: BoxDecoration(
-          color: SoraColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: SoraColors.cardBorder),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: SoraColors.primary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF8D7060),
-                height: 1.3,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PrendaCard extends StatelessWidget {
+class _PrendaCatalogo {
   final TipoPrenda tipo;
-  final String emoji;
   final String nombre;
-  final String desde;
-
-  const _PrendaCard({
-    required this.tipo,
-    required this.emoji,
-    required this.nombre,
-    required this.desde,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        final prov = context.read<DisenadorProvider>();
-        prov.reiniciar();
-        prov.actualizarDiseno(prov.diseno.copyWith(prenda: tipo));
-        context.go(SoraRoutes.disenador);
-      },
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: SoraColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: SoraColors.cardBorder),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 36)),
-            const SizedBox(height: 8),
-            Text(
-              nombre,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-                color: SoraColors.onBackground,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              desde,
-              style: const TextStyle(
-                fontSize: 12,
-                color: SoraColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  final String imagen;
+  final String descripcion;
+  const _PrendaCatalogo(this.tipo, this.nombre, this.imagen, this.descripcion);
 }

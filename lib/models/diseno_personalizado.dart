@@ -280,7 +280,7 @@ class DisenoPersonalizado {
   factory DisenoPersonalizado.inicial() => const DisenoPersonalizado(
         prenda: TipoPrenda.casaca,
         colorPrincipal: Color(0xFF1A3A5C),
-        colorAccento: Color(0xFFB04F36),
+        colorAccento: Color(0xFF1A3A5C),
         colorMangas: Color(0xFF1A3A5C),
         colorCuello: Color(0xFF2B1C14),
         panel: TipoPanel.liso,

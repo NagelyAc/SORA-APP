@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:sora_app/core/theme/sora_colors.dart';
 import 'package:sora_app/models/diseno_personalizado.dart';
 import 'package:sora_app/features/disenador/disenador_provider.dart';
-import 'package:sora_app/features/disenador/widgets/preview_prenda.dart';
 
 /// Paso 1: Elegir prenda
 class Paso1Prenda extends StatefulWidget {
@@ -25,23 +24,20 @@ class _Paso1PrendaState extends State<Paso1Prenda> {
         ? TipoPrenda.values.where((p) => taller.confecciona(p)).toList()
         : TipoPrenda.values;
 
+    // Buzo y uniforme se mantienen en el modelo de datos por compatibilidad
+    // con diseños antiguos, pero no se ofrecen en el catálogo actual.
+    final prendasDisponibles = basePrendas
+        .where((p) => p != TipoPrenda.buzo && p != TipoPrenda.uniforme)
+        .toList();
     final prendasFiltradas = _filtroCategoria == null
-        ? basePrendas
-        : basePrendas.where((p) => p.categoria == _filtroCategoria).toList();
+        ? prendasDisponibles
+        : prendasDisponibles.where((p) => p.categoria == _filtroCategoria).toList();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: SizedBox(
-              width: double.infinity,
-              height: 160,
-              child: PreviewPrenda(diseno: provider.diseno),
-            ),
-          ),
-          const SizedBox(height: 20),
           Text('Selecciona el tipo de prenda', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
 
@@ -55,7 +51,9 @@ class _Paso1PrendaState extends State<Paso1Prenda> {
                   activo: _filtroCategoria == null,
                   onTap: () => setState(() => _filtroCategoria = null),
                 ),
-                ...CategoriaPrenda.values.map((cat) => _CategoriaChip(
+                ...CategoriaPrenda.values
+                    .where((cat) => cat != CategoriaPrenda.uniforme)
+                    .map((cat) => _CategoriaChip(
                       label: cat.label,
                       activo: _filtroCategoria == cat,
                       onTap: () => setState(() => _filtroCategoria = cat),
